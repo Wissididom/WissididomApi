@@ -4,7 +4,7 @@ A small ASP.NET Core API (.NET 10) with helper endpoints for streamers' chat bot
 
 None of the endpoints need a login or API key from the caller.
 
-- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [top streams](#get-apitwitchtop), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [chat settings](#get-apichatsettings)
+- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [top streams](#get-apitwitchtop), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [team](#get-apitwitchteam), [chat settings](#get-apichatsettings)
 - [Date and time](#date-and-time): [now](#get-apidatetimenow), [countdown](#get-apidatetimeuntil), [convert](#get-apidatetimeconvert), [weekday](#get-apidatetimeweekday)
 - [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [love](#get-apirandomlove), [math](#get-apimath), [units](#get-apiunitsconvert)
 - [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke)
@@ -136,6 +136,21 @@ GET /api/twitch/clip?channel=somechannel&mode=top
 ### `GET /api/twitch/emotes`
 
 The channel's custom emotes, separated by spaces. Takes `channel`.
+
+### `GET /api/twitch/team`
+
+Which members of a Twitch team are live right now, most viewers first.
+
+| Parameter | Description                                                                         |
+|-----------|-------------------------------------------------------------------------------------|
+| `channel` | A team member's Twitch login; uses their (first) team                               |
+| `team`    | Team name, e.g. `speedgang`. Alone, or with `channel` to choose one of their teams |
+
+```
+GET /api/twitch/team?channel=relaxbeats
+→ Live from Keak Squad: RelaxBeats (Music)
+→ Nobody from Keak Squad is live right now.
+```
 
 ### `GET /api/chat/settings`
 

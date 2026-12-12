@@ -52,6 +52,10 @@ GET {{WissididomApi_HostAddress}}/api/twitch/emotes?channel=twitch
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/twitch/team?channel=relaxbeats
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/datetime/convert?value=24.12.2026 18:30&from=dd.MM.yyyy HH:mm&to=iso&fromTimeZone=Europe/Berlin&toTimeZone=UTC
 
 ###
