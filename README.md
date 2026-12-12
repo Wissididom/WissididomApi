@@ -604,7 +604,7 @@ The tests in `WissididomApi.Tests` host the API in memory. Twitch and all third-
 CI builds a self-contained zip for each supported platform, one job per platform:
 
 - Every push to `main` updates the `nightly-build` prerelease.
-- Pushing a version tag creates a release for it, with release notes generated from the merged pull requests. The version also shows in `/api/info`. Tags with a suffix, such as `v1.2.3-beta.1`, become prereleases.
+- Pushing a version tag creates a release for it, with release notes generated from the merged pull requests. Version tags always start with `v`, like `v1.2.3`; other tags don't create a release. The version also shows in `/api/info`. Tags with a suffix, such as `v1.2.3-beta.1`, become prereleases.
 
   ```sh
   git tag v1.0.0
