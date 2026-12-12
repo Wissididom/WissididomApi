@@ -10,12 +10,13 @@ public class TwitchApi
     private readonly string _clientId;
     private readonly string _clientSecret;
     private AppAuthenticationResponse? _authData;
-    private readonly HttpClient _client = new();
+    private readonly HttpClient _client;
 
-    public TwitchApi(string clientId, string clientSecret, string? userAgent = null)
+    public TwitchApi(string clientId, string clientSecret, string? userAgent = null, HttpMessageHandler? handler = null)
     {
         this._clientId = clientId;
         this._clientSecret = clientSecret;
+        _client = handler is null ? new HttpClient() : new HttpClient(handler);
         _client.DefaultRequestHeaders.Add("Accept", "application/json");
         userAgent ??= $"WissididomApi/${Assembly.GetExecutingAssembly().GetName().Version}";
         _client.DefaultRequestHeaders.Add("User-Agent", userAgent);
