@@ -21,6 +21,34 @@ public class TwitchController(TwitchApi twitchApi, TimeProvider timeProvider) : 
         return Ok($"{user.DisplayName} has been live for {Humanize(uptime, precision)}.");
     }
 
+    [HttpGet("viewers")]
+    public async Task<IActionResult> Viewers([FromQuery] string? channel)
+    {
+        var (user, error) = await ResolveUser(channel, nameof(channel));
+        if (user is null) return error!;
+        var stream = await twitchApi.GetStream(user.Id!);
+        if (stream is null)
+            return Ok($"{user.DisplayName} is offline.");
+        var viewers = stream.ViewerCount.ToString("N0", CultureInfo.InvariantCulture);
+        return Ok($"{user.DisplayName} is live with {viewers} {(stream.ViewerCount == 1 ? "viewer" : "viewers")}.");
+    }
+
+    /// <summary>When the channel was last live, based on its latest past broadcast (VOD).</summary>
+    [HttpGet("lastseen")]
+    public async Task<IActionResult> LastSeen([FromQuery] string? channel, [FromQuery] int precision = 2)
+    {
+        var (user, error) = await ResolveUser(channel, nameof(channel));
+        if (user is null) return error!;
+        if (await twitchApi.GetStream(user.Id!) is not null)
+            return Ok($"{user.DisplayName} is live right now!");
+        var broadcast = await twitchApi.GetLatestBroadcast(user.Id!);
+        if (broadcast?.CreatedAt is null)
+            return Ok($"{user.DisplayName} has no recent past broadcasts.");
+        var ended = broadcast.CreatedAt.Value + (TwitchApi.ParseDuration(broadcast.Duration) ?? TimeSpan.Zero);
+        var title = string.IsNullOrWhiteSpace(broadcast.Title) ? "" : $": {ChatText.Clean(broadcast.Title)}";
+        return Ok($"{user.DisplayName} was last live {Humanize(timeProvider.GetUtcNow() - ended, precision)} ago{title}");
+    }
+
     [HttpGet("accountage")]
     public async Task<IActionResult> AccountAge([FromQuery] string? user, [FromQuery] int precision = 3)
     {

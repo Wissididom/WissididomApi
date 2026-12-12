@@ -9,6 +9,7 @@ public partial class RandomController : ControllerBase
     private const int MaxDice = 100;
     private const int MaxSides = 1_000_000;
     private const int MaxOptions = 100;
+    private const int MaxNameLength = 50;
 
     private static readonly string[] EightBallAnswers =
     [
@@ -76,6 +77,39 @@ public partial class RandomController : ControllerBase
         if (max == long.MaxValue)
             return BadRequest($"max must be less than {long.MaxValue}.");
         return Ok(Random.Shared.NextInt64(min, max + 1).ToString());
+    }
+
+    /// <summary>
+    /// A "compatibility" percentage for two names. It is derived from the names, so the same pair
+    /// (in either order, ignoring case and a leading '@') always gets the same result.
+    /// </summary>
+    [HttpGet("love")]
+    public IActionResult Love([FromQuery] string? a, [FromQuery] string? b)
+    {
+        static string Name(string? s) => (s?.Trim().TrimStart('@') ?? "").Trim();
+        var first = Name(a);
+        var second = Name(b);
+        if (first.Length == 0 || second.Length == 0)
+            return BadRequest("Please specify two names as a and b.");
+        if (first.Length > MaxNameLength || second.Length > MaxNameLength)
+            return BadRequest($"Names must not be longer than {MaxNameLength} characters.");
+        first = WissididomApi.Logic.ChatText.Clean(first);
+        second = WissididomApi.Logic.ChatText.Clean(second);
+        if (string.Equals(first, second, StringComparison.OrdinalIgnoreCase))
+            return Ok($"💘 {first} loves themselves 100%. Self-love is important!");
+
+        var pair = new[] { first.ToLowerInvariant(), second.ToLowerInvariant() }.Order(StringComparer.Ordinal);
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', pair)));
+        var percent = BitConverter.ToUInt32(hash, 0) % 101;
+        var verdict = percent switch
+        {
+            >= 90 => "A match made in heaven!",
+            >= 70 => "Looking good!",
+            >= 40 => "There's potential.",
+            >= 15 => "It's complicated.",
+            _ => "Maybe just friends.",
+        };
+        return Ok($"💘 {first} and {second} are {percent}% compatible. {verdict}");
     }
 
     [GeneratedRegex(@"^(?<count>\d{1,4})?[dDwW](?<sides>\d{1,8})(?<modifier>[+-]\d{1,6})?$")]

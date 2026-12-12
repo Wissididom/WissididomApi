@@ -1,0 +1,12 @@
+# Never send secrets to the Docker build context
+.env
+**/.env
+
+.git
+.github
+.idea
+.vs
+**/bin
+**/obj
+WissididomApi.Tests
+release-artifacts

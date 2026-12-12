@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using WissididomApi.Logic;
@@ -15,7 +16,14 @@ namespace WissididomApi
         {
             DotEnv.Load(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
             var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddControllers();
+            // List every controller in the OpenAPI document. [ApiController] would do that too, but it would
+            // also replace the plain-text 400 responses with JSON problem details.
+            builder.Services.AddControllers(options =>
+            {
+                options.Conventions.Add(new ApiExplorerVisibleConvention());
+                // [controller] becomes "datetime" instead of "DateTime", matching the documented URLs
+                options.Conventions.Add(new RouteTokenTransformerConvention(new LowercaseTransformer()));
+            });
             builder.Services.AddSingleton(TimeProvider.System);
             // Bounded, so a flood of distinct lookups can't grow memory without limit (every entry has Size = 1)
             builder.Services.AddMemoryCache(options => options.SizeLimit = 10_000);
@@ -25,17 +33,25 @@ namespace WissididomApi
                 Environment.GetEnvironmentVariable("TWITCH_CLIENT_SECRET") ?? "",
                 cache: sp.GetRequiredService<IMemoryCache>()));
 
-            var userAgent = $"WissididomApi/{Assembly.GetExecutingAssembly().GetName().Version}";
-            foreach (var name in new[] { WeatherService.HttpClientName, CurrencyService.HttpClientName })
+            // Third-party services (Wikimedia in particular) ask clients to identify themselves with a link
+            var userAgent = builder.Configuration["UserAgent"] is { Length: > 0 } configuredUserAgent
+                ? configuredUserAgent
+                : $"WissididomApi/{Assembly.GetExecutingAssembly().GetName().Version} (+https://github.com/Wissididom/WissididomApi)";
+            builder.Services.AddHttpClient(ExternalJson.HttpClientName, client =>
             {
-                builder.Services.AddHttpClient(name, client =>
-                {
-                    client.Timeout = TimeSpan.FromSeconds(5);
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
-                });
-            }
+                client.Timeout = TimeSpan.FromSeconds(5);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
+            });
+            builder.Services.AddSingleton<GeocodingService>();
             builder.Services.AddSingleton<WeatherService>();
             builder.Services.AddSingleton<CurrencyService>();
+            builder.Services.AddSingleton<SpeedrunService>();
+            builder.Services.AddSingleton<DictionaryService>();
+            builder.Services.AddSingleton<WikipediaService>();
+            builder.Services.AddSingleton<YouTubeService>();
+            builder.Services.AddSingleton<JokeService>();
+            builder.Services.AddHealthChecks();
+            builder.Services.AddOpenApi();
 
             builder.Services.AddOptions<ForwardedHeadersOptions>()
                 .Configure<IConfiguration>(ConfigureForwardedHeaders)
@@ -88,8 +104,26 @@ namespace WissididomApi
             }));
 
             app.UseRateLimiter();
+            // Liveness only: it doesn't check Twitch or other services, so an outage elsewhere doesn't
+            // make a proxy like Pangolin take the whole API offline. Exempt from rate limiting.
+            app.MapHealthChecks("/health").DisableRateLimiting();
+            app.MapOpenApi();
             app.MapControllers();
             app.Run();
+        }
+
+        private sealed class LowercaseTransformer : IOutboundParameterTransformer
+        {
+            public string? TransformOutbound(object? value) => value?.ToString()?.ToLowerInvariant();
+        }
+
+        private sealed class ApiExplorerVisibleConvention : IApplicationModelConvention
+        {
+            public void Apply(ApplicationModel application)
+            {
+                foreach (var controller in application.Controllers)
+                    controller.ApiExplorer.IsVisible ??= true;
+            }
         }
 
         /// <summary>

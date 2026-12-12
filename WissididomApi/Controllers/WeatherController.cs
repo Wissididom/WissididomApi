@@ -7,7 +7,7 @@ namespace WissididomApi.Controllers;
 [Route("api/[controller]")]
 public class WeatherController(WeatherService weatherService) : ControllerBase
 {
-    private const int MaxLocationLength = 100;
+    private const int MaxLocationLength = GeocodingService.MaxNameLength;
 
     [HttpGet]
     public async Task<IActionResult> Current([FromQuery] string? location, [FromQuery] string? units,
@@ -26,7 +26,7 @@ public class WeatherController(WeatherService weatherService) : ControllerBase
         if (report is null)
             return NotFound($"Location '{location.Trim()}' not found.");
 
-        var place = report.Location.Country is null ? report.Location.Name : $"{report.Location.Name}, {report.Location.Country}";
+        var place = report.Location.DisplayName;
         var t = imperial ? "°F" : "°C";
         var wind = imperial ? "mph" : "km/h";
         return Ok(string.Create(CultureInfo.InvariantCulture,

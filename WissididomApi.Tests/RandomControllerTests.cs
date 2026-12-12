@@ -149,4 +149,30 @@ public class RandomControllerTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         Assert.Equal((HttpStatusCode.BadRequest, expected), await Get("number", new() { ["min"] = min, ["max"] = max }));
     }
+
+    [Fact]
+    public async Task Love_IsStableAndIgnoresOrderCaseAndAt()
+    {
+        var (status, first) = await Get("love", new() { ["a"] = "Alice", ["b"] = "Bob" });
+        var (_, again) = await Get("love", new() { ["a"] = "@bob", ["b"] = "ALICE" });
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Matches(@"^💘 Alice and Bob are (\d{1,3})% compatible\. .+$", first);
+        Assert.Equal(Regex.Match(first, @"(\d+)%").Value, Regex.Match(again, @"(\d+)%").Value);
+    }
+
+    [Fact]
+    public async Task Love_SamePerson()
+    {
+        Assert.Equal((HttpStatusCode.OK, "💘 Alice loves themselves 100%. Self-love is important!"),
+            await Get("love", new() { ["a"] = "Alice", ["b"] = "@alice" }));
+    }
+
+    [Theory]
+    [InlineData(null, "Bob", "Please specify two names as a and b.")]
+    [InlineData("@", "Bob", "Please specify two names as a and b.")]
+    public async Task Love_WithMissingName_ReturnsBadRequest(string? a, string b, string expected)
+    {
+        Assert.Equal((HttpStatusCode.BadRequest, expected), await Get("love", new() { ["a"] = a, ["b"] = b }));
+    }
 }

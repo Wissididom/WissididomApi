@@ -185,4 +185,43 @@ public class DateTimeControllerTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Equal(expected, body);
     }
+
+    [Fact]
+    public async Task Now_ForLocation_UsesItsTimeZone()
+    {
+        factory.External.Places["tokyo"] = new("Tokyo", "Japan", 35.69, 139.69, "Asia/Tokyo");
+
+        var (status, body) = await Get("now", ("location", "Tokyo"), ("format", "HH:mm"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("Tokyo, Japan: 08:30", body);
+    }
+
+    [Fact]
+    public async Task Now_ForUnknownLocation_ReturnsNotFound()
+    {
+        Assert.Equal((HttpStatusCode.NotFound, "Location 'Atlantis' not found."), await Get("now", ("location", "Atlantis")));
+    }
+
+    [Fact]
+    public async Task Now_WithTimeZoneAndLocation_ReturnsBadRequest()
+    {
+        Assert.Equal((HttpStatusCode.BadRequest, "Specify either timeZone or location, not both."),
+            await Get("now", ("location", "Tokyo"), ("timeZone", "UTC")));
+    }
+
+    [Fact]
+    public async Task Now_ForLocation_WhenGeocodingIsDown()
+    {
+        factory.External.Down = FakeExternalHandler.Outage.NetworkError;
+        try
+        {
+            Assert.Equal((HttpStatusCode.ServiceUnavailable, "The location service is currently unavailable. Please try again later."),
+                await Get("now", ("location", "Somewhere Else")));
+        }
+        finally
+        {
+            factory.External.Down = FakeExternalHandler.Outage.None;
+        }
+    }
 }

@@ -9,8 +9,8 @@ using WissididomApi.Logic;
 namespace WissididomApi.Tests.Infrastructure;
 
 /// <summary>
-/// Hosts the API in memory. Twitch is replaced by <see cref="FakeTwitchHandler"/>, Open-Meteo and
-/// Frankfurter by <see cref="FakeExternalHandler"/>, the clock starts at <see cref="Now"/> and
+/// Hosts the API in memory. Twitch is replaced by <see cref="FakeTwitchHandler"/>, all third-party
+/// services by <see cref="FakeExternalHandler"/>, the clock starts at <see cref="Now"/> and
 /// rate limiting is off (see <see cref="RateLimitingTests"/>).
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>
@@ -32,8 +32,7 @@ public class ApiFactory : WebApplicationFactory<Program>
                 cache: sp.GetRequiredService<IMemoryCache>()));
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
-            services.AddHttpClient(WeatherService.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => External);
-            services.AddHttpClient(CurrencyService.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => External);
+            services.AddHttpClient(ExternalJson.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => External);
         });
     }
 }

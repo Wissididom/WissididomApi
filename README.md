@@ -4,11 +4,11 @@ A small ASP.NET Core API (.NET 10) with helper endpoints for streamers' chat bot
 
 None of the endpoints need a login or API key from the caller.
 
-- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [chat settings](#get-apichatsettings)
+- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [chat settings](#get-apichatsettings)
 - [Date and time](#date-and-time): [now](#get-apidatetimenow), [countdown](#get-apidatetimeuntil), [convert](#get-apidatetimeconvert), [weekday](#get-apidatetimeweekday)
-- [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [math](#get-apimath), [units](#get-apiunitsconvert)
-- [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert)
-- [Info](#get-apiinfo)
+- [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [love](#get-apirandomlove), [math](#get-apimath), [units](#get-apiunitsconvert)
+- [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke)
+- [Info](#get-apiinfo), [health and OpenAPI](#health-check-and-openapi)
 
 All parameters are query string parameters. Parameter names are case-insensitive. Twitch logins may start with `@`, so bots can pass `@user` as typed in chat.
 
@@ -29,6 +29,30 @@ If a channel doesn't exist, the response is `404 Twitch user '<login>' does not 
 GET /api/twitch/uptime?channel=somechannel
 → SomeChannel has been live for 2 hours, 13 minutes, 5 seconds.
 → SomeChannel is offline.
+```
+
+### `GET /api/twitch/viewers`
+
+```
+GET /api/twitch/viewers?channel=somechannel
+→ SomeChannel is live with 12,345 viewers.
+→ SomeChannel is offline.
+```
+
+### `GET /api/twitch/lastseen`
+
+When the channel was last live, based on the end of its latest past broadcast. Channels that don't keep VODs report no past broadcasts.
+
+| Parameter   | Description                            | Default |
+|-------------|----------------------------------------|---------|
+| `channel`   | Twitch login                           |         |
+| `precision` | Number of units in the duration (1–7)  | `2`     |
+
+```
+GET /api/twitch/lastseen?channel=somechannel
+→ SomeChannel was last live 2 days, 3 hours ago: Chill stream
+→ SomeChannel is live right now!
+→ SomeChannel has no recent past broadcasts.
 ```
 
 ### `GET /api/twitch/accountage`
@@ -129,15 +153,19 @@ Every endpoint here accepts IANA or Windows time zone ids (e.g. `Europe/Berlin`)
 
 ### `GET /api/datetime/now`
 
-| Parameter  | Description                        | Default   |
-|------------|------------------------------------|-----------|
-| `timeZone` | Time zone                          | `UTC`     |
-| `format`   | Output format                      | `F`       |
-| `culture`  | Culture used for formatting        | invariant |
+| Parameter  | Description                                                              | Default   |
+|------------|--------------------------------------------------------------------------|-----------|
+| `timeZone` | Time zone                                                                | `UTC`     |
+| `location` | A place name instead of a time zone, e.g. `Tokyo` (looked up with [Open-Meteo](https://open-meteo.com)) |           |
+| `format`   | Output format                                                            | `F`       |
+| `culture`  | Culture used for formatting                                              | invariant |
 
 ```
 GET /api/datetime/now?timeZone=Asia/Tokyo
 → Sunday, 13 December 2026 08:30:00
+
+GET /api/datetime/now?location=Tokyo
+→ Tokyo, Japan: Sunday, 13 December 2026 08:30:00
 
 GET /api/datetime/now?timeZone=Europe/Berlin&format=HH:mm
 → 00:30
@@ -234,6 +262,15 @@ GET /api/random/pick?options=yes, really|no&separator=|  → yes, really
 
 A random whole number between `min` and `max`, both inclusive (default 1–100).
 
+### `GET /api/random/love`
+
+A "compatibility" percentage for two names, `a` and `b`. It is computed from the names, so the same pair always gets the same result, in any order and ignoring case and a leading `@`.
+
+```
+GET /api/random/love?a=Alice&b=Bob
+→ 💘 Alice and Bob are 41% compatible. There's potential.
+```
+
 ### `GET /api/math`
 
 A calculator. `expr` can be up to 256 characters long. `decimals` sets the decimal places (0–15, default 6).
@@ -271,7 +308,7 @@ GET /api/units/convert?value=10&from=km&to=miles → 10 km = 6.21 mi
 
 ## External data
 
-These endpoints use free services that need no API key. If a service is down, they respond with `503 <service> is currently unavailable. Please try again later.` and the rest of the API keeps working.
+These endpoints use free services that need no API key. If a service is down or returns something unexpected, only its own endpoints respond with `503 <service> is currently unavailable. Please try again later.` The rest of the API keeps working. Long texts are shortened to fit into a Twitch chat message (500 characters).
 
 ### `GET /api/weather`
 
@@ -302,9 +339,82 @@ GET /api/currency/convert?amount=100&from=EUR&to=USD
 → 100 EUR = 108.2 USD
 ```
 
+### `GET /api/speedrun/wr`
+
+The world record of a full-game category on [speedrun.com](https://www.speedrun.com). Cached for 10 minutes.
+
+| Parameter  | Description                                                                      | Default             |
+|------------|----------------------------------------------------------------------------------|---------------------|
+| `game`     | speedrun.com abbreviation (e.g. `sm64`) or game name (e.g. `Super Mario 64`)    |                     |
+| `category` | Category name; `any`, `any%` and `100` all work                                  | the first category  |
+
+The leaderboard is the category's default one, so subcategories (e.g. platform or version filters) are not taken into account.
+
+```
+GET /api/speedrun/wr?game=celeste&category=any%25
+→ The Celeste - Any% WR is 24:44.083 by secureaccount (2026-10-18) https://www.speedrun.com/celeste/runs/z54n5v5m
+```
+
+If the category doesn't exist, the response is a `404` listing the game's categories.
+
+### `GET /api/define`
+
+The first English definition of `word`, from the [Free Dictionary API](https://dictionaryapi.dev).
+
+```
+GET /api/define?word=serendipity
+→ serendipity /ˌsɛ.ɹən.ˈdɪ.pɪ.ti/ (noun): A combination of events which have come together by chance to make a surprisingly good or wonderful outcome.
+```
+
+### `GET /api/wikipedia`
+
+The summary of the Wikipedia article that best matches `query`, followed by its link.
+
+| Parameter | Description                                  | Default |
+|-----------|----------------------------------------------|---------|
+| `query`   | What to look up                              |         |
+| `lang`    | Wikipedia language code, e.g. `de`           | `en`    |
+
+```
+GET /api/wikipedia?query=celeste video game
+→ Celeste is a 2018 platform video game developed and published by indie studio Maddy Makes Games. … https://en.wikipedia.org/wiki/Celeste_(video_game)
+```
+
+### `GET /api/youtube/latest`
+
+The latest upload of a YouTube channel, from YouTube's public RSS feed. Cached for 10 minutes.
+
+| Parameter   | Description                                                        | Default  |
+|-------------|--------------------------------------------------------------------|----------|
+| `channelId` | The channel id, which starts with `UC` (not the `@handle`)         |          |
+| `type`      | `videos` (no Shorts), `shorts` or `all`                            | `videos` |
+
+To find a channel's id, open the channel on YouTube, click *more* in the description, then *Share channel* → *Copy channel ID*.
+
+```
+GET /api/youtube/latest?channelId=UCX6OQ3DkcsbYNE6H8uQQuVA
+→ Latest from MrBeast: Drive Around Earth In Lamborghini, Keep It! (1 week ago) https://www.youtube.com/watch?v=6C-xmYnZ_Rc
+```
+
+### `GET /api/joke`
+
+A joke from [JokeAPI](https://jokeapi.dev). Always requested in safe mode with every content flag (NSFW, religious, political, racist, sexist, explicit) excluded.
+
+`category`: `any` (default), `misc`, `programming`, `pun`, `spooky` or `christmas`.
+
+```
+GET /api/joke?category=programming
+→ Why do programmers prefer dark mode? … Because light attracts bugs.
+```
+
 ## `GET /api/info`
 
 Returns the API's assembly, file and product versions as a small text table.
+
+## Health check and OpenAPI
+
+- `GET /health` returns `Healthy` while the API is running. It is meant for health checks, e.g. in Pangolin or Docker. It doesn't check Twitch or other services, so their outages don't take the API offline, and it isn't rate limited.
+- `GET /openapi/v1.json` is an [OpenAPI](https://www.openapis.org) description of all endpoints, which tools such as Postman or Bruno can import.
 
 ## Errors
 
@@ -318,13 +428,16 @@ Returns the API's assembly, file and product versions as a small text table.
 
 ## Configuration
 
-The API reads configuration from environment variables. On startup it also loads a `.env` file from the working directory if one exists (see [`example.env`](WissididomApi/example.env)).
+The API reads configuration from environment variables. On startup it also loads a `.env` file from the working directory if one exists. Note that `dotnet run --project WissididomApi` uses the `WissididomApi` folder as working directory (see [`example.env`](WissididomApi/example.env)).
 
 | Variable               | Used by                  | Description                                                                 |
 |------------------------|--------------------------|-----------------------------------------------------------------------------|
 | `TWITCH_CLIENT_ID`     | Twitch endpoints         | Client id of your [Twitch application](https://dev.twitch.tv/console/apps)  |
 | `TWITCH_CLIENT_SECRET` | Twitch endpoints         | Client secret of that application                                           |
 | `NEW_DOMAIN`           | `/legacy/chat/settings`  | Host name the legacy endpoint redirects to, e.g. `api.example.com`          |
+| `UserAgent`            | external services        | Optional User-Agent for requests to third-party services. Default: `WissididomApi/<version> (+https://github.com/Wissididom/WissididomApi)`. Wikimedia asks clients to include a way to contact them, so if you run a fork, point it to your own repository. |
+
+Each call to `/legacy/chat/settings` is logged with the channel and the bot's User-Agent, so the logs show whether anyone still uses it.
 
 ### Rate limiting
 
@@ -352,6 +465,22 @@ For example, if a reverse proxy or tunnel such as [Pangolin](https://github.com/
 
 or as environment variables: `ForwardedHeaders__KnownNetworks__0=172.18.0.0/16` (and `ForwardedHeaders__KnownProxies__0=172.18.0.5` for a single IP). An invalid entry stops the API at startup with an error message.
 
+## Docker
+
+Every push to `main` publishes an image for `linux/amd64` and `linux/arm64` to `ghcr.io/wissididom/wissididomapi` (tags `latest` and `sha-<commit>`). The image runs as a non-root user and listens on port 8080. Pass the configuration as environment variables, for example with Docker Compose:
+
+```yaml
+services:
+  wissididomapi:
+    image: ghcr.io/wissididom/wissididomapi:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+```
+
+To build the image yourself: `docker build -t wissididomapi .`
+
 ## Development
 
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
@@ -366,7 +495,7 @@ dotnet test
 
 [`WissididomApi.http`](WissididomApi/WissididomApi.http) has sample requests for every endpoint. You can send them from Rider, Visual Studio or VS Code.
 
-The tests in `WissididomApi.Tests` host the API in memory. Twitch, Open-Meteo and Frankfurter are replaced by fake HTTP handlers and the clock is fixed, so the tests need no credentials or network access.
+The tests in `WissididomApi.Tests` host the API in memory. Twitch and all third-party services are replaced by fake HTTP handlers and the clock is fixed, so the tests need no credentials or network access.
 
 ## Building releases
 

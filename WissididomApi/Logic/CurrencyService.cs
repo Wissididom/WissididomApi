@@ -9,7 +9,6 @@ namespace WissididomApi.Logic;
 /// </summary>
 public class CurrencyService(IHttpClientFactory httpClientFactory, TimeProvider timeProvider)
 {
-    public const string HttpClientName = "frankfurter";
     public const string Service = "The currency service";
     public const string RatesUrl = "https://api.frankfurter.dev/v1/latest?base=EUR";
 
@@ -21,7 +20,7 @@ public class CurrencyService(IHttpClientFactory httpClientFactory, TimeProvider 
     private Rates? _rates;
     private DateTimeOffset _nextRefresh = DateTimeOffset.MinValue;
 
-    /// <param name="EurRates">Units of each currency per 1 EUR, including EUR itself.</param>
+    /// <summary>EurRates: units of each currency per 1 EUR, including EUR itself.</summary>
     public record Rates(IReadOnlyDictionary<string, decimal> EurRates, string Date, DateTimeOffset FetchedAt);
 
     public async Task<Rates> GetRates(CancellationToken cancellationToken)
@@ -36,8 +35,8 @@ public class CurrencyService(IHttpClientFactory httpClientFactory, TimeProvider 
                 return _rates;
             try
             {
-                var response = await ExternalJson.Get<FrankfurterResponse>(httpClientFactory.CreateClient(HttpClientName), RatesUrl, Service, cancellationToken);
-                if (response.Rates is null || response.Rates.Count == 0)
+                var response = await ExternalJson.Get<FrankfurterResponse>(httpClientFactory.CreateClient(ExternalJson.HttpClientName), RatesUrl, Service, cancellationToken);
+                if (response!.Rates is null || response.Rates.Count == 0)
                     throw new UpstreamUnavailableException(Service);
                 var rates = new Dictionary<string, decimal>(response.Rates, StringComparer.OrdinalIgnoreCase) { ["EUR"] = 1m };
                 _rates = new Rates(rates, response.Date ?? "", now);
