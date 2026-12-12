@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics;
@@ -36,6 +37,9 @@ namespace WissididomApi
             builder.Services.AddSingleton<WeatherService>();
             builder.Services.AddSingleton<CurrencyService>();
 
+            builder.Services.AddOptions<ForwardedHeadersOptions>()
+                .Configure<IConfiguration>(ConfigureForwardedHeaders)
+                .ValidateOnStart();
             builder.Services.Configure<RateLimitSettings>(builder.Configuration.GetSection("RateLimiting"));
             builder.Services.AddRateLimiter(options =>
             {
@@ -63,12 +67,9 @@ namespace WissididomApi
 
             var app = builder.Build();
 
-            // Use the client IP from X-Forwarded-For, but only when the request comes from a trusted proxy
-            // (by default only loopback, i.e. a reverse proxy on the same machine), so clients can't spoof it.
-            app.UseForwardedHeaders(new ForwardedHeadersOptions
-            {
-                ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-            });
+            // Use the client IP from X-Forwarded-For, but only when the request comes from a trusted proxy,
+            // so clients can't spoof it (see ConfigureForwardedHeaders)
+            app.UseForwardedHeaders();
 
             // Answer errors with a short plain-text message and never leak exception details to clients
             app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
@@ -89,6 +90,28 @@ namespace WissididomApi
             app.UseRateLimiter();
             app.MapControllers();
             app.Run();
+        }
+
+        /// <summary>
+        /// Trusts X-Forwarded-For only from loopback (a reverse proxy on the same machine) plus the proxies
+        /// listed in ForwardedHeaders:KnownProxies (IP addresses) and ForwardedHeaders:KnownNetworks (CIDR ranges),
+        /// e.g. the Docker network of a Pangolin Newt container.
+        /// </summary>
+        private static void ConfigureForwardedHeaders(ForwardedHeadersOptions options, IConfiguration configuration)
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            foreach (var proxy in configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+            {
+                if (!IPAddress.TryParse(proxy, out var address))
+                    throw new InvalidOperationException($"ForwardedHeaders:KnownProxies: '{proxy}' is not an IP address.");
+                options.KnownProxies.Add(address);
+            }
+            foreach (var network in configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+            {
+                if (!System.Net.IPNetwork.TryParse(network, out var parsed))
+                    throw new InvalidOperationException($"ForwardedHeaders:KnownNetworks: '{network}' is not a CIDR range like 172.18.0.0/16.");
+                options.KnownIPNetworks.Add(parsed);
+            }
         }
     }
 }

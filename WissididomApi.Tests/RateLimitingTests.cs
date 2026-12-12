@@ -55,6 +55,42 @@ public class RateLimitingTests
         Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
     }
 
+    [Theory]
+    [InlineData("ForwardedHeaders:KnownProxies:0", "172.18.0.5")]
+    [InlineData("ForwardedHeaders:KnownNetworks:0", "172.18.0.0/16")]
+    public async Task ForwardedFor_FromConfiguredProxy_IsUsedAsClientIp(string key, string value)
+    {
+        // e.g. a Pangolin Newt container on a Docker network
+        await using var factory = new LimitedApiFactory(3, IPAddress.Parse("172.18.0.5"), (key, value));
+
+        var statuses = await SendWithDistinctForwardedFor(factory.CreateClient(), 4);
+
+        Assert.All(statuses, status => Assert.Equal(HttpStatusCode.OK, status));
+    }
+
+    [Fact]
+    public async Task ForwardedFor_FromProxyOutsideConfiguredNetwork_IsIgnored()
+    {
+        await using var factory = new LimitedApiFactory(3, IPAddress.Parse("172.19.0.5"),
+            ("ForwardedHeaders:KnownNetworks:0", "172.18.0.0/16"));
+
+        var statuses = await SendWithDistinctForwardedFor(factory.CreateClient(), 4);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[^1]);
+    }
+
+    [Theory]
+    [InlineData("ForwardedHeaders:KnownProxies:0", "not-an-ip", "'not-an-ip' is not an IP address.")]
+    [InlineData("ForwardedHeaders:KnownNetworks:0", "172.18.0.0", "'172.18.0.0' is not a CIDR range like 172.18.0.0/16.")]
+    public async Task InvalidProxyConfiguration_FailsAtStartup(string key, string value, string expected)
+    {
+        await using var factory = new LimitedApiFactory(3, null, (key, value));
+
+        var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        Assert.Contains(expected, error.ToString());
+    }
+
     private static async Task<List<HttpStatusCode>> SendWithDistinctForwardedFor(HttpClient client, int count)
     {
         var statuses = new List<HttpStatusCode>();
@@ -67,12 +103,15 @@ public class RateLimitingTests
         return statuses;
     }
 
-    private sealed class LimitedApiFactory(int permitLimit, IPAddress? remoteIp = null) : ApiFactory
+    private sealed class LimitedApiFactory(int permitLimit, IPAddress? remoteIp = null, params (string Key, string Value)[] settings)
+        : ApiFactory
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("RateLimiting:PermitLimit", permitLimit.ToString());
+            foreach (var (key, value) in settings)
+                builder.UseSetting(key, value);
             if (remoteIp is not null)
                 builder.ConfigureTestServices(services => services.AddSingleton<IStartupFilter>(new RemoteIpFilter(remoteIp)));
         }

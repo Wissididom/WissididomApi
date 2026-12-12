@@ -328,11 +328,29 @@ The API reads configuration from environment variables. On startup it also loads
 
 ### Rate limiting
 
-Each client IP may make `PermitLimit` requests per `WindowSeconds` (default: 300 per 60 seconds). Set `PermitLimit` to `0` to turn it off. Configure it in `appsettings.json` or with the environment variables `RateLimiting__PermitLimit` and `RateLimiting__WindowSeconds`.
+Each client IP may make `PermitLimit` requests per `WindowSeconds` (default: 60 per 60 seconds). Set `PermitLimit` to `0` to turn it off. Configure it in `appsettings.json` or with the environment variables `RateLimiting__PermitLimit` and `RateLimiting__WindowSeconds`.
 
-Bot services such as Nightbot or StreamElements send the requests of many channels from a few IPs. If they hit the limit, raise it.
+Bot services such as Nightbot or StreamElements send the requests of many channels from a few IPs. If you host the API for many channels, you may need to raise the limit.
 
-Behind a reverse proxy on the same machine, the client IP is taken from `X-Forwarded-For`. The header is only trusted from loopback addresses, so clients can't spoof their IP. If your proxy runs on another host (e.g. in a separate Docker container), the API sees the proxy's IP for every request instead.
+### Reverse proxies
+
+Behind a reverse proxy, the API takes the client IP from the `X-Forwarded-For` header, so each client gets its own rate limit. To keep clients from spoofing their IP, the header is only trusted from these sources:
+
+- loopback addresses, i.e. a proxy on the same machine;
+- the IP addresses listed in `ForwardedHeaders:KnownProxies`;
+- the CIDR ranges listed in `ForwardedHeaders:KnownNetworks`.
+
+Requests from any other proxy count as coming from the proxy itself, so all clients share one rate limit.
+
+For example, if a reverse proxy or tunnel such as [Pangolin](https://github.com/fosrl/pangolin)'s Newt runs in a Docker container on the network `172.18.0.0/16`:
+
+```json
+"ForwardedHeaders": {
+  "KnownNetworks": [ "172.18.0.0/16" ]
+}
+```
+
+or as environment variables: `ForwardedHeaders__KnownNetworks__0=172.18.0.0/16` (and `ForwardedHeaders__KnownProxies__0=172.18.0.5` for a single IP). An invalid entry stops the API at startup with an error message.
 
 ## Development
 
