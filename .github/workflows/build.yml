@@ -144,7 +144,9 @@ jobs:
           git push -f origin nightly-build
 
   # A release for a version tag, with the zips attached and release notes generated from the merged pull requests.
-  # Tags with a suffix (v1.2.3-beta.1) become prereleases.
+  # Tags with a suffix (v1.2.3-beta.1) become prereleases. If the release already exists, e.g. because the tag was
+  # created together with a release in GitHub's web interface, the zips are attached to it and its title, notes and
+  # prerelease setting are kept. Re-running the job replaces the zips.
   version-release:
     needs: [publish]
     runs-on: ubuntu-latest
@@ -165,12 +167,17 @@ jobs:
         run: |
           ls -l release-artifacts
           test "$(ls release-artifacts/*.zip | wc -l)" -eq 9
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          prerelease=()
-          if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
-          gh release create "$TAG" release-artifacts/*.zip --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}"
+          if gh release view "$TAG" --json tagName > /dev/null 2>&1; then
+            echo "Release $TAG already exists, attaching the zips to it"
+            gh release upload "$TAG" release-artifacts/*.zip --clobber
+          else
+            prerelease=()
+            if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
+            gh release create "$TAG" release-artifacts/*.zip --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}"
+          fi
