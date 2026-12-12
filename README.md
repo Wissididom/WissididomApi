@@ -569,7 +569,7 @@ If the collector is unreachable, the API keeps working; the telemetry is dropped
 
 ## Docker
 
-Every push to `main` publishes an image for `linux/amd64` and `linux/arm64` to `ghcr.io/wissididom/wissididomapi` (tags `latest` and `sha-<commit>`). The image runs as a non-root user and listens on port 8080. Pass the configuration as environment variables, for example with Docker Compose:
+Every push to `main` publishes an image for `linux/amd64` and `linux/arm64` to `ghcr.io/wissididom/wissididomapi` (tags `latest` and `sha-<commit>`). A version tag `v1.2.3` adds the image tags `1.2.3` and `1.2`. The image runs as a non-root user and listens on port 8080. Pass the configuration as environment variables, for example with Docker Compose:
 
 ```yaml
 services:
@@ -601,7 +601,22 @@ The tests in `WissididomApi.Tests` host the API in memory. Twitch and all third-
 
 ## Building releases
 
-`build-linux.sh`, `build-windows.sh` and `build-macos.sh` publish self-contained builds for each supported platform. CI runs them on every push and publishes the results as the `nightly-build` release.
+CI builds a self-contained zip for each supported platform, one job per platform:
+
+- On pull requests the zips can be downloaded from the run's page in the Actions tab (kept for 7 days), to try out a change without building it yourself.
+- Every push to `main` updates the `nightly-build` prerelease.
+- Pushing a version tag creates a release for it, with release notes generated from the merged pull requests. Version tags always start with `v`, like `v1.2.3`; other tags don't create a release. The version also shows in `/api/info`. Tags with a suffix, such as `v1.2.3-beta.1`, become prereleases.
+
+  ```sh
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+
+To create such a build locally, pass a [runtime identifier](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) such as `linux-x64`, `linux-musl-x64`, `win-x64` or `osx-arm64`:
+
+```sh
+dotnet publish WissididomApi/WissididomApi.csproj -c Release -r linux-x64 --self-contained -o publish
+```
 
 ## License
 
