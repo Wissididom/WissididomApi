@@ -8,6 +8,8 @@ public class LookupControllerTests : IClassFixture<ApiFactory>
 {
     private const string Dictionary = "https://api.dictionaryapi.dev/api/v2/entries/en/";
     private const string ChannelId = "UCX6OQ3DkcsbYNE6H8uQQuVA";
+    private const string Playlist = "PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI";
+    private const string EmptyPlaylist = "PLemptyemptyempty123";
     private readonly ApiFactory _factory;
     private readonly HttpClient _client;
 
@@ -59,6 +61,17 @@ public class LookupControllerTests : IClassFixture<ApiFactory>
 
         external.Text($"https://www.youtube.com/feeds/videos.xml?playlist_id=UULF{ChannelId[2..]}", Feed("Big Video", "https://www.youtube.com/watch?v=abc", ApiFactory.Now.AddDays(-3)));
         external.Text($"https://www.youtube.com/feeds/videos.xml?playlist_id=UUSH{ChannelId[2..]}", Feed("Tiny Short", "https://www.youtube.com/shorts/xyz", ApiFactory.Now.AddHours(-5)));
+        // Playlist feeds are in playlist order, not by date
+        external.Text($"https://www.youtube.com/feeds/videos.xml?playlist_id={Playlist}", $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+              <title>Speedrun Highlights</title>
+              <author><name>Some Channel</name></author>
+              <entry><yt:videoId>first</yt:videoId><title>Playlist Opener</title><published>{ApiFactory.Now.AddDays(-400):yyyy-MM-ddTHH:mm:sszzz}</published></entry>
+              <entry><yt:videoId>new</yt:videoId><title>Newest One</title><published>{ApiFactory.Now.AddDays(-2):yyyy-MM-ddTHH:mm:sszzz}</published></entry>
+              <entry><yt:videoId>mid</yt:videoId><title>Middle</title><published>{ApiFactory.Now.AddDays(-30):yyyy-MM-ddTHH:mm:sszzz}</published></entry>
+            </feed>
+            """);
         external.Text($"https://www.youtube.com/feeds/videos.xml?channel_id={ChannelId}", Feed("Newest Upload", "https://www.youtube.com/shorts/new", ApiFactory.Now.AddSeconds(-10)));
     }
 
@@ -168,13 +181,66 @@ public class LookupControllerTests : IClassFixture<ApiFactory>
     }
 
     [Theory]
-    [InlineData(null, null, "Please specify channelId, the channel's id starting with UC (24 characters).")]
-    [InlineData("@MrBeast", null, "Please specify channelId, the channel's id starting with UC (24 characters).")]
-    [InlineData("UCX6OQ3DkcsbYNE6H8uQQuVA", "live", "type must be 'videos', 'shorts' or 'all'.")]
-    public async Task YouTube_InvalidInput(string? channelId, string? type, string expected)
+    [InlineData(null, null, null, null, "Please specify either channelId (starts with UC) or playlistId.")]
+    [InlineData(ChannelId, Playlist, null, null, "Please specify either channelId (starts with UC) or playlistId.")]
+    [InlineData("@MrBeast", null, null, null, "channelId must be the channel's id: UC followed by 22 characters.")]
+    [InlineData(ChannelId, null, "live", null, "type must be 'videos', 'shorts' or 'all'.")]
+    [InlineData(ChannelId, null, null, "first", "order only works with playlistId.")]
+    [InlineData(null, Playlist, "shorts", null, "type only works with channelId. For playlists, use order=newest or order=first.")]
+    [InlineData(null, Playlist, null, "random", "order must be 'newest' or 'first'.")]
+    [InlineData(null, "PL&channel_id=x", null, null, "'PL&channel_id=x' is not a YouTube playlist id.")]
+    [InlineData(null, "short", null, null, "'short' is not a YouTube playlist id.")]
+    public async Task YouTube_InvalidInput(string? channelId, string? playlistId, string? type, string? order, string expected)
     {
-        Assert.Equal((HttpStatusCode.BadRequest, expected),
-            await Get("/api/youtube/latest", new() { ["channelId"] = channelId, ["type"] = type }));
+        var before = _factory.External.Requests.Count;
+
+        Assert.Equal((HttpStatusCode.BadRequest, expected), await Get("/api/youtube/latest",
+            new() { ["channelId"] = channelId, ["playlistId"] = playlistId, ["type"] = type, ["order"] = order }));
+        Assert.Equal(before, _factory.External.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(null, "Newest in Speedrun Highlights: Newest One (2 days ago) https://www.youtube.com/watch?v=new")]
+    [InlineData("newest", "Newest in Speedrun Highlights: Newest One (2 days ago) https://www.youtube.com/watch?v=new")]
+    [InlineData("FIRST", "First in Speedrun Highlights: Playlist Opener (1 year ago) https://www.youtube.com/watch?v=first")]
+    public async Task YouTube_Playlist(string? order, string expected)
+    {
+        Assert.Equal((HttpStatusCode.OK, expected),
+            await Get("/api/youtube/latest", new() { ["playlistId"] = Playlist, ["order"] = order }));
+    }
+
+    [Fact]
+    public async Task YouTube_UploadsPlaylist_IsNamedAfterTheChannel()
+    {
+        Assert.Equal((HttpStatusCode.OK, "Newest in Some Channel: Big Video (3 days ago) https://www.youtube.com/watch?v=abc"),
+            await Get("/api/youtube/latest", new() { ["playlistId"] = $"UULF{ChannelId[2..]}" }));
+    }
+
+    [Fact]
+    public async Task YouTube_UnknownOrPrivatePlaylist_ReturnsNotFound()
+    {
+        Assert.Equal((HttpStatusCode.NotFound, "Playlist not found, private, or empty."),
+            await Get("/api/youtube/latest", new() { ["playlistId"] = "PLdoesnotexist1234" }));
+    }
+
+    [Fact]
+    public async Task YouTube_EmptyPlaylist_ReturnsNotFound()
+    {
+        _factory.External.Text($"https://www.youtube.com/feeds/videos.xml?playlist_id={EmptyPlaylist}",
+            """<feed xmlns="http://www.w3.org/2005/Atom"><title>Nothing here</title></feed>""");
+
+        Assert.Equal((HttpStatusCode.NotFound, "Playlist not found, private, or empty."),
+            await Get("/api/youtube/latest", new() { ["playlistId"] = EmptyPlaylist }));
+    }
+
+    [Fact]
+    public async Task YouTube_NonFeedXml_ReturnsServiceUnavailable()
+    {
+        const string channel = "UCcccccccccccccccccccccc";
+        _factory.External.Text($"https://www.youtube.com/feeds/videos.xml?playlist_id=UULF{channel[2..]}", "<html><body>Consent</body></html>");
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "YouTube is currently unavailable. Please try again later."),
+            await Get("/api/youtube/latest", new() { ["channelId"] = channel }));
     }
 
     [Fact]

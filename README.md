@@ -382,19 +382,30 @@ GET /api/wikipedia?query=celeste video game
 
 ### `GET /api/youtube/latest`
 
-The latest upload of a YouTube channel, from YouTube's public RSS feed. Cached for 10 minutes.
+The latest upload of a YouTube channel, or the latest video of a playlist, from YouTube's public RSS feeds. Cached for 10 minutes. Give either `channelId` or `playlistId`.
 
-| Parameter   | Description                                                        | Default  |
-|-------------|--------------------------------------------------------------------|----------|
-| `channelId` | The channel id, which starts with `UC` (not the `@handle`)         |          |
-| `type`      | `videos` (no Shorts), `shorts` or `all`                            | `videos` |
+| Parameter    | Description                                                            | Default  |
+|--------------|------------------------------------------------------------------------|----------|
+| `channelId`  | The channel id, which starts with `UC` (not the `@handle`)             |          |
+| `type`       | With `channelId`: `videos` (no Shorts), `shorts` or `all`             | `videos` |
+| `playlistId` | The playlist id, the `list=` part of a playlist link                  |          |
+| `order`      | With `playlistId`: `newest` or `first` (see below)                    | `newest` |
 
 To find a channel's id, open the channel on YouTube, click *more* in the description, then *Share channel* → *Copy channel ID*.
 
 ```
 GET /api/youtube/latest?channelId=UCX6OQ3DkcsbYNE6H8uQQuVA
 → Latest from MrBeast: Drive Around Earth In Lamborghini, Keep It! (1 week ago) https://www.youtube.com/watch?v=6C-xmYnZ_Rc
+
+GET /api/youtube/latest?playlistId=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI
+→ Newest in Popular Music Videos: Lil Uzi Vert - Red Moon [Official Music Video] (2 years ago) https://www.youtube.com/watch?v=2NzuR5OLvnQ
 ```
+
+YouTube's playlist feeds have two limits:
+- They are in the playlist's own order, not sorted by date. `order=newest` returns the most recently *published* video, which isn't necessarily the one added to the playlist last. `order=first` returns the playlist's first video, which suits playlists that get new videos added at the top.
+- They contain only the first 15 videos. In a longer playlist that gets new videos added at the end, the newest ones are missing from the feed.
+
+Private or deleted playlists return `404`.
 
 ### `GET /api/joke`
 

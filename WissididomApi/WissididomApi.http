@@ -124,6 +124,10 @@ GET {{WissididomApi_HostAddress}}/api/youtube/latest?channelId=UCX6OQ3DkcsbYNE6H
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/youtube/latest?playlistId=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI&order=newest
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/joke?category=programming
 
 ###
