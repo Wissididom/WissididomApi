@@ -50,6 +50,7 @@ namespace WissididomApi
             builder.Services.AddSingleton<WikipediaService>();
             builder.Services.AddSingleton<YouTubeService>();
             builder.Services.AddSingleton<JokeService>();
+            builder.Services.AddSingleton<HolidayService>();
             builder.Services.AddHealthChecks();
             builder.Services.AddOpenApi();
 

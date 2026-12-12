@@ -132,6 +132,10 @@ GET {{WissididomApi_HostAddress}}/api/joke?category=programming
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/holidays/next?country=DE&region=DE-BY&count=3
+
+###
+
 GET {{WissididomApi_HostAddress}}/health
 
 ###
