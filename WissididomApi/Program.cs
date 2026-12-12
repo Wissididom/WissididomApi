@@ -51,6 +51,7 @@ namespace WissididomApi
             builder.Services.AddSingleton<YouTubeService>();
             builder.Services.AddSingleton<JokeService>();
             builder.Services.AddHealthChecks();
+            builder.AddTelemetry();
             builder.Services.AddOpenApi();
 
             builder.Services.AddOptions<ForwardedHeadersOptions>()
@@ -91,6 +92,8 @@ namespace WissididomApi
             app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
             {
                 var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+                if (error is UpstreamUnavailableException upstream)
+                    Telemetry.UpstreamFailures.Add(1, new KeyValuePair<string, object?>("service", upstream.Service));
                 var (status, message) = error switch
                 {
                     UpstreamUnavailableException e => (StatusCodes.Status503ServiceUnavailable,

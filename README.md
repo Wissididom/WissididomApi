@@ -476,6 +476,25 @@ For example, if a reverse proxy or tunnel such as [Pangolin](https://github.com/
 
 or as environment variables: `ForwardedHeaders__KnownNetworks__0=172.18.0.0/16` (and `ForwardedHeaders__KnownProxies__0=172.18.0.5` for a single IP). An invalid entry stops the API at startup with an error message.
 
+### OpenTelemetry
+
+The API can send traces, metrics and logs via [OTLP](https://opentelemetry.io/docs/specs/otlp/) to an OpenTelemetry collector or a backend such as Grafana, Jaeger or SigNoz. It only sends anything if `OTEL_EXPORTER_OTLP_ENDPOINT` is set:
+
+| Variable                      | Description                                                                         |
+|-------------------------------|-------------------------------------------------------------------------------------|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector URL, e.g. `http://otel-collector:4317`. Unset: nothing is exported.       |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` (default) or `http/protobuf` (then usually port `4318`)                      |
+| `OTEL_EXPORTER_OTLP_HEADERS`  | Headers such as an API key of a hosted backend, e.g. `Authorization=Bearer abc`     |
+| `OTEL_SERVICE_NAME`           | Service name. Default: `WissididomApi`                                              |
+
+The other [standard `OTEL_*` variables](https://opentelemetry.io/docs/languages/sdk-configuration/) work too.
+
+- **Traces** cover incoming requests (except `/health`) and the API's requests to Twitch and other services. Query strings are recorded as `Redacted`, so channel names or other user input in them aren't exported.
+- **Metrics** include request durations and counts, .NET runtime metrics, `wissididomapi.upstream.failures` (failed requests to Twitch or a third-party service, by `service`) and `wissididomapi.legacy.requests` (calls to `/legacy/chat/settings`).
+- **Logs** are the same messages the API writes to the console, including the channel names logged by the legacy endpoint.
+
+If the collector is unreachable, the API keeps working; the telemetry is dropped.
+
 ## Docker
 
 Every push to `main` publishes an image for `linux/amd64` and `linux/arm64` to `ghcr.io/wissididom/wissididomapi` (tags `latest` and `sha-<commit>`). The image runs as a non-root user and listens on port 8080. Pass the configuration as environment variables, for example with Docker Compose:
