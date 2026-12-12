@@ -36,10 +36,10 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release --no-build --verbosity normal
 
-  # One self-contained build per platform, in parallel. They're only needed for releases, so pull requests skip them.
+  # One self-contained build per platform, in parallel. On pull requests they're uploaded too, so the change can be
+  # tried out by downloading the zip for your platform from the run's page.
   publish:
     needs: [build]
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -100,7 +100,7 @@ jobs:
           path: WissididomApi-*.zip
           archive: false
           if-no-files-found: error
-          # The release jobs attach them to a release right away, so they don't need to be kept long
+          # Releases keep their own copies, and pull request builds are only for trying out the change
           retention-days: 7
 
   create-release:

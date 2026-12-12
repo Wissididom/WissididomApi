@@ -603,6 +603,7 @@ The tests in `WissididomApi.Tests` host the API in memory. Twitch and all third-
 
 CI builds a self-contained zip for each supported platform, one job per platform:
 
+- On pull requests the zips can be downloaded from the run's page in the Actions tab (kept for 7 days), to try out a change without building it yourself.
 - Every push to `main` updates the `nightly-build` prerelease.
 - Pushing a version tag creates a release for it, with release notes generated from the merged pull requests. Version tags always start with `v`, like `v1.2.3`; other tags don't create a release. The version also shows in `/api/info`. Tags with a suffix, such as `v1.2.3-beta.1`, become prereleases.
 
@@ -611,7 +612,11 @@ CI builds a self-contained zip for each supported platform, one job per platform
   git push origin v1.0.0
   ```
 
-`build-linux.sh`, `build-windows.sh` and `build-macos.sh` create the same builds locally.
+To create such a build locally, pass a [runtime identifier](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) such as `linux-x64`, `linux-musl-x64`, `win-x64` or `osx-arm64`:
+
+```sh
+dotnet publish WissididomApi/WissididomApi.csproj -c Release -r linux-x64 --self-contained -o publish
+```
 
 ## License
 
