@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Caching.Memory;
@@ -33,7 +32,7 @@ public partial class TwitchApi
         _client = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
         _client.Timeout = TimeSpan.FromSeconds(10);
         _client.DefaultRequestHeaders.Add("Accept", "application/json");
-        userAgent ??= $"WissididomApi/{Assembly.GetExecutingAssembly().GetName().Version}";
+        userAgent ??= $"WissididomApi/{AppVersion.Version}";
         _client.DefaultRequestHeaders.Add("User-Agent", userAgent);
     }
 
