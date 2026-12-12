@@ -22,7 +22,10 @@ public class FakeTwitchHandler : HttpMessageHandler
     /// <summary>broadcaster id → response returned by GET /helix/chat/settings</summary>
     public ConcurrentDictionary<string, Func<HttpResponseMessage>> ChatSettings { get; } = new();
 
-    /// <summary>"{path}:{broadcaster or user id}" → response, for streams, channels, schedule, clips and chat/emotes</summary>
+    /// <summary>
+    /// "{path}:{id}" → response for every other Helix endpoint. The id is the value of the first query parameter
+    /// present out of user_id, broadcaster_id, game_id, name, query and id ("" if none).
+    /// </summary>
     public ConcurrentDictionary<string, Func<HttpResponseMessage>> Responses { get; } = new();
 
     /// <summary>broadcaster ids whose next chat settings request is answered with 401 once</summary>
@@ -97,7 +100,10 @@ public class FakeTwitchHandler : HttpMessageHandler
                     return response();
                 return Error(HttpStatusCode.BadRequest, "Invalid broadcaster_id");
             default:
-                var id = query.TryGetValue("user_id", out var userId) ? userId.ToString() : query["broadcaster_id"].ToString();
+                // The first of these parameters that is present identifies the response; repeated values are joined with ','
+                var id = new[] { "user_id", "broadcaster_id", "game_id", "name", "query", "id" }
+                    .Select(key => query.TryGetValue(key, out var value) ? value.ToString() : null)
+                    .FirstOrDefault(value => value is not null) ?? "";
                 if (Responses.TryGetValue($"{path}:{id}", out var registered))
                     return registered();
                 // Twitch answers 404 for channels without a schedule, and empty data for everything else
