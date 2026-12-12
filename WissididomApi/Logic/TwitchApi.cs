@@ -12,7 +12,7 @@ namespace WissididomApi.Logic;
 /// Calls the Twitch Helix API with an app access token. Registered as a singleton so the token is
 /// shared across requests. Read-only lookups are cached to protect the app's Twitch rate limit.
 /// </summary>
-public class TwitchApi
+public partial class TwitchApi
 {
     private const string Service = "Twitch";
     private const string HelixBase = "https://api.twitch.tv/helix/";

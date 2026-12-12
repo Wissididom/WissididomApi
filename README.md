@@ -4,7 +4,7 @@ A small ASP.NET Core API (.NET 10) with helper endpoints for streamers' chat bot
 
 None of the endpoints need a login or API key from the caller.
 
-- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [chat settings](#get-apichatsettings)
+- [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [top streams](#get-apitwitchtop), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [chat settings](#get-apichatsettings)
 - [Date and time](#date-and-time): [now](#get-apidatetimenow), [countdown](#get-apidatetimeuntil), [convert](#get-apidatetimeconvert), [weekday](#get-apidatetimeweekday)
 - [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [love](#get-apirandomlove), [math](#get-apimath), [units](#get-apiunitsconvert)
 - [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke)
@@ -53,6 +53,24 @@ GET /api/twitch/lastseen?channel=somechannel
 → SomeChannel was last live 2 days, 3 hours ago: Chill stream
 → SomeChannel is live right now!
 → SomeChannel has no recent past broadcasts.
+```
+
+### `GET /api/twitch/top`
+
+The most watched live streams, overall or in one category.
+
+| Parameter  | Description                                                                     | Default |
+|------------|---------------------------------------------------------------------------------|---------|
+| `game`     | Category name. Exact names work best; otherwise Twitch's category search is used | all     |
+| `language` | Stream language as a two-letter code (e.g. `de`), or `other`                    | all     |
+| `count`    | Number of streams (1–10)                                                         | `3`     |
+
+```
+GET /api/twitch/top?game=Celeste
+→ Top Celeste streams: SpeedrunsEspanol (129 viewers), esteb_74 (35 viewers), KitsukeYume (15 viewers)
+
+GET /api/twitch/top
+→ Top streams on Twitch: KaiCenat (124,283 viewers, Just Chatting), WorldofTanks (44,655 viewers, World of Tanks), ramzes (35,026 viewers, Dota 2)
 ```
 
 ### `GET /api/twitch/accountage`

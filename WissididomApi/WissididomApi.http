@@ -20,6 +20,10 @@ GET {{WissididomApi_HostAddress}}/api/twitch/lastseen?channel=twitch
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/twitch/top?game=Celeste
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/twitch/accountage?user=twitch
 
 ###
