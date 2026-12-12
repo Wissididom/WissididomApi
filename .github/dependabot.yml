@@ -17,3 +17,9 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
+  - package-ecosystem: "docker" # .NET base images in the Dockerfile
+    directory: "/"
+    schedule:
+      interval: "daily"
+    cooldown:
+      default-days: 7
