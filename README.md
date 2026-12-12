@@ -7,7 +7,7 @@ None of the endpoints need a login or API key from the caller.
 - [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [top streams](#get-apitwitchtop), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [team](#get-apitwitchteam), [chat settings](#get-apichatsettings)
 - [Date and time](#date-and-time): [now](#get-apidatetimenow), [countdown](#get-apidatetimeuntil), [convert](#get-apidatetimeconvert), [weekday](#get-apidatetimeweekday)
 - [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [love](#get-apirandomlove), [math](#get-apimath), [units](#get-apiunitsconvert)
-- [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke)
+- [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke), [holidays](#get-apiholidaysnext)
 - [Info](#get-apiinfo), [health and OpenAPI](#health-check-and-openapi)
 
 All parameters are query string parameters. Parameter names are case-insensitive. Twitch logins may start with `@`, so bots can pass `@user` as typed in chat.
@@ -450,6 +450,28 @@ A joke from [JokeAPI](https://jokeapi.dev). Always requested in safe mode with e
 GET /api/joke?category=programming
 → Why do programmers prefer dark mode? … Because light attracts bugs.
 ```
+
+### `GET /api/holidays/next`
+
+The next public holiday(s) of a country, from [Nager.Date](https://date.nager.at).
+
+| Parameter | Description                                                                   | Default |
+|-----------|-------------------------------------------------------------------------------|---------|
+| `country` | Two-letter country code (`DE`) or English name (`Germany`)                   |         |
+| `region`  | Only holidays that apply in this region, e.g. `DE-BY` for Bavaria            | all     |
+| `count`   | Number of holidays (1–5)                                                      | `1`     |
+
+Without `region`, holidays that only apply in some regions are marked as such.
+
+```
+GET /api/holidays/next?country=DE
+→ Next public holiday in Germany: Christmas Day (Erster Weihnachtstag) on Fri, 25 Dec 2026 (in 13 days)
+
+GET /api/holidays/next?country=JP
+→ Next public holiday in Japan: New Year's Day (元日) on Fri, 1 Jan 2027 (in 20 days)
+```
+
+"Today" is based on UTC.
 
 ## `GET /api/info`
 
