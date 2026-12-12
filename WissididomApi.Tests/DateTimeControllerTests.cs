@@ -126,4 +126,63 @@ public class DateTimeControllerTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Equal(expected, body);
     }
+
+    [Theory]
+    [InlineData(null, null, null, "Saturday, 12 December 2026 23:30:00")]
+    [InlineData("Asia/Tokyo", "HH:mm", null, "08:30")]
+    [InlineData("Europe/Berlin", "dddd HH:mm", "de-DE", "Sonntag 00:30")]
+    [InlineData("America/New_York", "iso", null, "2026-12-12T18:30:00.0000000-05:00")]
+    public async Task Now_ReturnsCurrentTimeInTimeZone(string? timeZone, string? format, string? culture, string expected)
+    {
+        var query = new List<(string, string)>();
+        if (timeZone is not null) query.Add(("timeZone", timeZone));
+        if (format is not null) query.Add(("format", format));
+        if (culture is not null) query.Add(("culture", culture));
+
+        var (status, body) = await Get("now", query.ToArray());
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(expected, body);
+    }
+
+    [Fact]
+    public async Task Now_WithUnknownTimeZone_ReturnsBadRequest()
+    {
+        var (status, body) = await Get("now", ("timeZone", "Mars/Base"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("Unknown time zone 'Mars/Base'.", body);
+    }
+
+    [Theory]
+    // ApiFactory.Now is 2026-12-12T23:30:00Z
+    [InlineData("2026-12-24T18:00:00Z", null, null, null, "1 week, 4 days, 18 hours")]
+    [InlineData("2026-12-24T18:00:00Z", null, null, "1", "1 week")]
+    [InlineData("2026-12-13 00:30", null, "Europe/Berlin", null, "now")]
+    [InlineData("2026-12-25", null, "Europe/Berlin", "2", "1 week, 4 days")] // 11 days, 23.5 hours
+    [InlineData("01.01.2027 00:00", "dd.MM.yyyy HH:mm", "UTC", null, "2 weeks, 5 days, 30 minutes")]
+    [InlineData("2026-12-12T20:00:00Z", null, null, null, "3 hours, 30 minutes ago")]
+    public async Task Until_ReturnsCountdown(string date, string? format, string? timeZone, string? precision, string expected)
+    {
+        var query = new List<(string, string)> { ("date", date) };
+        if (format is not null) query.Add(("format", format));
+        if (timeZone is not null) query.Add(("timeZone", timeZone));
+        if (precision is not null) query.Add(("precision", precision));
+
+        var (status, body) = await Get("until", query.ToArray());
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(expected, body);
+    }
+
+    [Theory]
+    [InlineData(null, "Please specify date.")]
+    [InlineData("soon", "Could not parse 'soon' as a date/time.")]
+    public async Task Until_WithInvalidDate_ReturnsBadRequest(string? date, string expected)
+    {
+        var (status, body) = date is null ? await Get("until") : await Get("until", ("date", date));
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(expected, body);
+    }
 }

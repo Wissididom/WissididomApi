@@ -8,7 +8,7 @@ public class ChatControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private readonly HttpClient _client = factory.CreateClient();
     private FakeTwitchHandler Twitch => factory.Twitch;
 
-    private static string NewId() => Guid.NewGuid().ToString("N");
+    private static string NewId() => Random.Shared.NextInt64(1, long.MaxValue).ToString();
 
     private async Task<(HttpStatusCode Status, string Body)> Get(string query)
     {
@@ -20,6 +20,10 @@ public class ChatControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("")]
     [InlineData("?broadcasterId=1&broadcasterLogin=someone")]
     [InlineData("?broadcasterId=1&moderatorId=2&moderatorLogin=mod")]
+    [InlineData("?broadcasterId=abc")]
+    [InlineData("?broadcasterId=1&moderatorId=abc")]
+    [InlineData("?broadcasterLogin=a%26id%3D1")] // "a&id=1": must not be able to inject Twitch query parameters
+    [InlineData("?broadcasterLogin=someone&moderatorLogin=bad%20name")]
     public async Task InvalidParameterCombinations_ReturnBadRequest(string query)
     {
         var (status, _) = await Get(query);
@@ -30,7 +34,7 @@ public class ChatControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task UnknownBroadcasterLogin_ReturnsBadRequest()
     {
-        var (status, body) = await Get($"?broadcasterLogin=unknown{NewId()}");
+        var (status, body) = await Get($"?broadcasterLogin=u{NewId()}");
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Equal("Failed to resolve broadcaster id. Did you make a typo?", body);
@@ -75,15 +79,15 @@ public class ChatControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task BroadcasterAndModeratorLogins_AreResolvedToIds()
     {
-        var login = $"streamer{NewId()}";
-        var modLogin = $"mod{NewId()}";
+        var login = $"s{NewId()}";
+        var modLogin = $"m{NewId()}";
         var id = NewId();
         var modId = NewId();
-        Twitch.Users[login] = id;
-        Twitch.Users[modLogin] = modId;
+        Twitch.Users[login] = new(id);
+        Twitch.Users[modLogin] = new(modId);
         Twitch.ChatSettings[id] = () => FakeTwitchHandler.Settings(new { broadcaster_id = id, emote_mode = true });
 
-        var (status, body) = await Get($"?broadcasterLogin={login}&moderatorLogin={modLogin}");
+        var (status, body) = await Get($"?broadcasterLogin=@{login}&moderatorLogin={modLogin}");
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal("emote-only mode enabled", body);
