@@ -612,6 +612,8 @@ CI builds a self-contained zip for each supported platform, one job per platform
   git push origin v1.0.0
   ```
 
+  You can also create the release with a new tag in GitHub's web interface. CI then attaches the zips to it and keeps your title and notes.
+
 To create such a build locally, pass a [runtime identifier](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) such as `linux-x64`, `linux-musl-x64`, `win-x64` or `osx-arm64`:
 
 ```sh
