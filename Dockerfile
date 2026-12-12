@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build on the build machine's own architecture and cross-compile for the target (no emulation needed)
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG TARGETARCH
 WORKDIR /src
 COPY WissididomApi/WissididomApi.csproj WissididomApi/
