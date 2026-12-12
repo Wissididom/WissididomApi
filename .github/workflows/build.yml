@@ -9,11 +9,13 @@ on:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a pull request makes the older run pointless; on main every run updates the nightly release
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -29,50 +31,36 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release --no-restore
       - name: Test
-        run: dotnet test --no-restore --verbosity normal
+        run: dotnet test --configuration Release --no-build --verbosity normal
+      # The self-contained builds are only needed for the nightly release, so pull requests skip them
       - name: Publish
+        if: github.event_name != 'pull_request'
         run: |
           ./build-linux.sh
           ./build-windows.sh
           ./build-macos.sh
           mkdir release-artifacts
       - name: Compress
+        if: github.event_name != 'pull_request'
         run: |
-          cd WissididomApi/bin/Release/net10.0/linux-x64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-linux-x64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/linux-musl-x64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-linux-musl-x64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/linux-musl-arm64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-linux-musl-arm64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/linux-arm/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-linux-arm.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/linux-arm64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-linux-arm64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/win-x64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-win-x64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/win-arm64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-win-arm64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/osx-x64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-macos-x64.zip *
-          cd ../../../../../..
-          cd WissididomApi/bin/Release/net10.0/osx-arm64/publish
-          zip -r ../../../../../../release-artifacts/WissididomApi-macos-arm64.zip *
-          cd ../../../../../..
+          for dir in WissididomApi/bin/Release/net10.0/*/publish; do
+            rid=$(basename "$(dirname "$dir")")
+            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/release-artifacts/WissididomApi-${rid/osx/macos}.zip" .)
+          done
+          ls -l release-artifacts
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: WissididomApi
           path: release-artifacts
+          if-no-files-found: error
+          # The release job attaches them to the nightly release right away, so they don't need to be kept long
+          retention-days: 7
   create-release:
     needs: [build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main')

@@ -1,25 +1,52 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+# Dependabot keeps the GitHub Actions, NuGet packages and Docker base images up to date:
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 updates:
-  - package-ecosystem: "github-actions" # See documentation for possible values
-    directory: "/" # Location of package manifests
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
       interval: "daily"
     cooldown:
       default-days: 7
-  - package-ecosystem: "nuget" # See documentation for possible values
-    directory: "/" # Location of package manifests
+    groups:
+      # docker/setup-buildx, login, metadata and build-push are released together
+      docker-actions:
+        patterns: ["docker/*"]
+      artifact-actions:
+        patterns: ["actions/upload-artifact", "actions/download-artifact"]
+  - package-ecosystem: "nuget"
+    directory: "/"
     schedule:
       interval: "daily"
     cooldown:
       default-days: 7
+    groups:
+      # The OpenTelemetry packages depend on each other's exact versions
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
+      aspnetcore:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.Extensions.*"]
+      xunit:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk"]
+    ignore:
+      # A new .NET major version also needs the target framework, the Docker images and the workflows changed,
+      # so it is upgraded by hand rather than package by package
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "docker" # .NET base images in the Dockerfile
     directory: "/"
     schedule:
       interval: "daily"
     cooldown:
       default-days: 7
+    groups:
+      # The SDK and runtime images should always have the same .NET version
+      dotnet-images:
+        patterns: ["dotnet/*"]
+    ignore:
+      # See above: an SDK or runtime of a new major version can't run or target the current framework on its own
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]

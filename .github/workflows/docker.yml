@@ -14,6 +14,7 @@ concurrency:
 jobs:
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write # push to ghcr.io (only outside pull requests)
@@ -38,6 +39,28 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha
+      # Build the amd64 image once more into the local Docker (from the cache) and check that it actually starts,
+      # so an image that builds but can't run (e.g. runtime and target framework don't match) is never pushed
+      - name: Build image for smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: wissididomapi:smoke-test
+          cache-from: type=gha
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke-test -p 127.0.0.1:8080:8080 wissididomapi:smoke-test
+          for i in $(seq 30); do
+            if [ "$(curl -s http://127.0.0.1:8080/health)" = "Healthy" ]; then break; fi
+            sleep 1
+          done
+          test "$(curl -s http://127.0.0.1:8080/health)" = "Healthy"
+          test "$(curl -s 'http://127.0.0.1:8080/api/math?expr=6*7')" = "42"
+      - name: Container logs
+        if: always()
+        run: docker logs smoke-test || true
       # Pull requests only build the image to check that it still works; images are pushed from main
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
