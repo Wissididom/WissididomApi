@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace WissididomApi.JsonModels.Twitch;
 
-public class GetUsersResponse
+public class HelixResponse<T>
 {
     [JsonPropertyName("data")]
-    public TwitchUser[]? Data { get; set; }
+    public T? Data { get; set; }
 }

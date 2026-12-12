@@ -1,3 +1,5 @@
+using System.Globalization;
+using Humanizer;
 using Microsoft.AspNetCore.Mvc;
 using WissididomApi.JsonModels.Api;
 using WissididomApi.Logic;
@@ -27,10 +29,6 @@ public class DateTimeController(TimeProvider timeProvider) : ControllerBase
         {
             return BadRequest(e.Message);
         }
-        catch (Exception e)
-        {
-            return StatusCode(500, $"Unhandled Exception: {e.Message}");
-        }
     }
 
     [HttpGet("weekday")]
@@ -51,9 +49,47 @@ public class DateTimeController(TimeProvider timeProvider) : ControllerBase
         {
             return BadRequest(e.Message);
         }
-        catch (Exception e)
+    }
+
+    /// <summary>The current date and time in a time zone.</summary>
+    [HttpGet("now")]
+    public IActionResult Now([FromQuery] string? timeZone, [FromQuery] string? format, [FromQuery] string? culture)
+    {
+        try
         {
-            return StatusCode(500, $"Unhandled Exception: {e.Message}");
+            var cultureInfo = DateTimeHelper.ResolveCulture(culture);
+            var zone = DateTimeHelper.ResolveTimeZone(timeZone);
+            var now = DateTimeHelper.ToZone(timeProvider.GetUtcNow(), zone);
+            return Ok(DateTimeHelper.Format(now, string.IsNullOrWhiteSpace(format) ? "F" : format, cultureInfo));
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException)
+        {
+            return BadRequest(e.Message);
+        }
+    }
+
+    /// <summary>Countdown to (or time since) a date, e.g. "12 days, 4 hours" or "3 days ago".</summary>
+    [HttpGet("until")]
+    public IActionResult Until([FromQuery] string? date, [FromQuery] string? format, [FromQuery] string? culture,
+        [FromQuery] string? timeZone, [FromQuery] int precision = 3)
+    {
+        if (string.IsNullOrWhiteSpace(date))
+            return BadRequest("Please specify date.");
+        try
+        {
+            var cultureInfo = DateTimeHelper.ResolveCulture(culture);
+            var zone = DateTimeHelper.ResolveTimeZone(timeZone);
+            var target = DateTimeHelper.Parse(date, format, cultureInfo, zone);
+            var remaining = target - timeProvider.GetUtcNow();
+            if (remaining.Duration() < TimeSpan.FromSeconds(1))
+                return Ok("now");
+            var text = remaining.Duration().Humanize(Math.Clamp(precision, 1, 7), CultureInfo.InvariantCulture,
+                maxUnit: TimeUnit.Year, minUnit: TimeUnit.Second);
+            return Ok(remaining > TimeSpan.Zero ? text : $"{text} ago");
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException)
+        {
+            return BadRequest(e.Message);
         }
     }
 }

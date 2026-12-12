@@ -4,18 +4,90 @@ GET {{WissididomApi_HostAddress}}/api/info
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/chat/settings?broadcasterLogin=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/uptime?channel=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/accountage?user=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/game?channel=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/title?channel=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/shoutout?channel=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/schedule?channel=twitch&timeZone=Europe/Berlin
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/clip?channel=twitch&mode=random
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/emotes?channel=twitch
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/datetime/convert?value=24.12.2026 18:30&from=dd.MM.yyyy HH:mm&to=iso&fromTimeZone=Europe/Berlin&toTimeZone=UTC
 
 ###
 
-GET {{WissididomApi_HostAddress}}/api/datetime/convert?value=1798136400&from=unix&to=dddd, dd. MMMM yyyy HH:mm&culture=de-DE&toTimeZone=Europe/Berlin
-
-###
-
-GET {{WissididomApi_HostAddress}}/api/datetime/weekday
-
-###
-
 GET {{WissididomApi_HostAddress}}/api/datetime/weekday?date=2026-12-24&culture=de-DE
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/now?timeZone=Asia/Tokyo
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/until?date=2027-01-01&timeZone=Europe/Berlin
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/random/dice?roll=2d6%2B3
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/random/coin
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/random/8ball
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/random/pick?options=pizza,sushi,tacos
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/random/number?min=1&max=100
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/math?expr=sqrt(2)*10
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/units/convert?value=30&from=c&to=f
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/weather?location=Berlin
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/currency/convert?amount=100&from=EUR&to=USD
 
 ###
