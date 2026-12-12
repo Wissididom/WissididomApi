@@ -14,6 +14,7 @@ public class LegacyChatController(ILogger<LegacyChatController> logger) : Contro
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
+        Telemetry.LegacyRequests.Add(1);
         // Logged so you can tell from the logs whether anyone still uses this endpoint before removing it.
         // Values are cleaned and shortened so a request can't forge or flood log lines.
         logger.LogInformation("Legacy endpoint used for channel {Channel} by {UserAgent}",
