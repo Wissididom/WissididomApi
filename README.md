@@ -614,6 +614,13 @@ CI builds a self-contained zip for each supported platform, one job per platform
 
   You can also create the release with a new tag in GitHub's web interface. CI then attaches the zips to it and keeps your title and notes.
 
+The release zips and the Docker images come with a signed [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds). It proves that they were built by this repository's workflows, from a specific commit. To check a download or an image:
+
+```sh
+gh attestation verify WissididomApi-linux-x64.zip --repo Wissididom/WissididomApi
+gh attestation verify oci://ghcr.io/wissididom/wissididomapi:latest --repo Wissididom/WissididomApi
+```
+
 To create such a build locally, pass a [runtime identifier](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) such as `linux-x64`, `linux-musl-x64`, `win-x64` or `osx-arm64`:
 
 ```sh

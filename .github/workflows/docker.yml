@@ -21,6 +21,10 @@ jobs:
     permissions:
       contents: read
       packages: write # push to ghcr.io (only outside pull requests)
+      # Sign the build provenance of pushed images (only outside pull requests)
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,6 +73,7 @@ jobs:
         run: docker logs smoke-test || true
       # Pull requests only build the image to check that it still works; images are pushed from main
       - name: Build and push
+        id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -79,3 +84,17 @@ jobs:
           build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Image name
+        id: image
+        if: github.event_name != 'pull_request'
+        # Registry image names must be lowercase
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      # A signed record of which workflow run and commit built the image, stored next to it in the registry.
+      # Verify with: gh attestation verify oci://ghcr.io/wissididom/wissididomapi:latest --repo Wissididom/WissididomApi
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
