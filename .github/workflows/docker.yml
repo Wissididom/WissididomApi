@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    # Version tags (v1.2.3) also get image tags 1.2.3 and 1.2
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
 
@@ -38,6 +41,8 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
             type=sha
       # Build the amd64 image once more into the local Docker (from the cache) and check that it actually starts,
       # so an image that builds but can't run (e.g. runtime and target framework don't match) is never pushed
@@ -48,6 +53,7 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: wissididomapi:smoke-test
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
       - name: Smoke test
         run: |
@@ -70,5 +76,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
