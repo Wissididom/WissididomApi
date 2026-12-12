@@ -1,5 +1,4 @@
 using System.Net;
-using System.Reflection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -27,7 +26,6 @@ namespace WissididomApi
             builder.Services.AddSingleton(TimeProvider.System);
             // Bounded, so a flood of distinct lookups can't grow memory without limit (every entry has Size = 1)
             builder.Services.AddMemoryCache(options => options.SizeLimit = 10_000);
-            builder.Services.AddScoped<IVersionsInfo, VersionsInfo>();
             builder.Services.AddSingleton<TwitchApi>(sp => new TwitchApi(
                 Environment.GetEnvironmentVariable("TWITCH_CLIENT_ID") ?? "",
                 Environment.GetEnvironmentVariable("TWITCH_CLIENT_SECRET") ?? "",
@@ -36,7 +34,7 @@ namespace WissididomApi
             // Third-party services (Wikimedia in particular) ask clients to identify themselves with a link
             var userAgent = builder.Configuration["UserAgent"] is { Length: > 0 } configuredUserAgent
                 ? configuredUserAgent
-                : $"WissididomApi/{Assembly.GetExecutingAssembly().GetName().Version} (+https://github.com/Wissididom/WissididomApi)";
+                : $"WissididomApi/{AppVersion.Version} (+https://github.com/Wissididom/WissididomApi)";
             builder.Services.AddHttpClient(ExternalJson.HttpClientName, client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(5);

@@ -1,5 +1,4 @@
 using System.Diagnostics.Metrics;
-using System.Reflection;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -16,7 +15,7 @@ public static class Telemetry
 {
     public const string ServiceName = "WissididomApi";
 
-    private static readonly Meter Meter = new(ServiceName, Assembly.GetExecutingAssembly().GetName().Version?.ToString());
+    private static readonly Meter Meter = new(ServiceName, AppVersion.Version);
 
     /// <summary>Requests to Twitch or a third-party service that failed, tagged with the service.</summary>
     public static readonly Counter<long> UpstreamFailures = Meter.CreateCounter<long>(
@@ -30,7 +29,7 @@ public static class Telemetry
     {
         var otel = builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource.AddService(ServiceName,
-                serviceVersion: Assembly.GetExecutingAssembly().GetName().Version?.ToString()))
+                serviceVersion: AppVersion.Version))
             .WithTracing(tracing => tracing
                 // Health checks run every few seconds and would only add noise
                 .AddAspNetCoreInstrumentation(options => options.Filter = context => !context.Request.Path.StartsWithSegments("/health"))
