@@ -7,7 +7,7 @@ using WissididomApi.Logic;
 namespace WissididomApi.Controllers;
 
 [Route("api/[controller]")]
-public class DateTimeController(TimeProvider timeProvider) : ControllerBase
+public class DateTimeController(TimeProvider timeProvider, GeocodingService geocoding) : ControllerBase
 {
     [HttpGet("convert")]
     public IActionResult Convert([FromQuery] DateTimeConvertRequest request)
@@ -51,16 +51,35 @@ public class DateTimeController(TimeProvider timeProvider) : ControllerBase
         }
     }
 
-    /// <summary>The current date and time in a time zone.</summary>
+    /// <summary>The current date and time in a time zone, or in a place given by name (e.g. "Tokyo").</summary>
     [HttpGet("now")]
-    public IActionResult Now([FromQuery] string? timeZone, [FromQuery] string? format, [FromQuery] string? culture)
+    public async Task<IActionResult> Now([FromQuery] string? timeZone, [FromQuery] string? location, [FromQuery] string? format,
+        [FromQuery] string? culture, CancellationToken cancellationToken)
     {
         try
         {
             var cultureInfo = DateTimeHelper.ResolveCulture(culture);
-            var zone = DateTimeHelper.ResolveTimeZone(timeZone);
+            var prefix = "";
+            TimeZoneInfo zone;
+            if (!string.IsNullOrWhiteSpace(location))
+            {
+                if (!string.IsNullOrWhiteSpace(timeZone))
+                    return BadRequest("Specify either timeZone or location, not both.");
+                if (location.Length > GeocodingService.MaxNameLength)
+                    return BadRequest($"The location must not be longer than {GeocodingService.MaxNameLength} characters.");
+                var place = await geocoding.Find(location, "The location service", cancellationToken);
+                if (place is null)
+                    return NotFound($"Location '{location.Trim()}' not found.");
+                if (place.TimeZone is null || !TimeZoneInfo.TryFindSystemTimeZoneById(place.TimeZone, out zone!))
+                    return NotFound($"The time zone of {place.DisplayName} is unknown.");
+                prefix = $"{place.DisplayName}: ";
+            }
+            else
+            {
+                zone = DateTimeHelper.ResolveTimeZone(timeZone);
+            }
             var now = DateTimeHelper.ToZone(timeProvider.GetUtcNow(), zone);
-            return Ok(DateTimeHelper.Format(now, string.IsNullOrWhiteSpace(format) ? "F" : format, cultureInfo));
+            return Ok(prefix + DateTimeHelper.Format(now, string.IsNullOrWhiteSpace(format) ? "F" : format, cultureInfo));
         }
         catch (Exception e) when (e is ArgumentException or FormatException)
         {

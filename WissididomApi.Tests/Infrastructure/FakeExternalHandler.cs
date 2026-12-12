@@ -6,10 +6,15 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace WissididomApi.Tests.Infrastructure;
 
-/// <summary>Stands in for Open-Meteo and Frankfurter. Set <see cref="Down"/> to simulate an outage.</summary>
+/// <summary>
+/// Stands in for all third-party services. Open-Meteo and Frankfurter are simulated from <see cref="Places"/>,
+/// <see cref="WeatherByLatitude"/> and <see cref="Rates"/>; everything else answers from <see cref="Routes"/>,
+/// keyed by the exact URL, so tests also check that URLs are built and escaped correctly. Unknown URLs get 404.
+/// Set <see cref="Down"/> to simulate an outage.
+/// </summary>
 public class FakeExternalHandler : HttpMessageHandler
 {
-    public record Place(string Name, string Country, double Latitude, double Longitude);
+    public record Place(string Name, string Country, double Latitude, double Longitude, string? TimeZone = null);
 
     public record Weather(double Temperature, double ApparentTemperature, int Humidity, int WeatherCode, double WindSpeed);
 
@@ -28,6 +33,19 @@ public class FakeExternalHandler : HttpMessageHandler
 
     public ConcurrentQueue<Uri> Requests { get; } = new();
 
+    /// <summary>absolute URL → response</summary>
+    public ConcurrentDictionary<string, Func<HttpResponseMessage>> Routes { get; } = new();
+
+    public void Json(string url, object body) => Routes[url] = () => new HttpResponseMessage(HttpStatusCode.OK)
+    {
+        Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"),
+    };
+
+    public void Text(string url, string body, string mediaType = "application/xml") => Routes[url] = () =>
+        new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, mediaType) };
+
+    public void Status(string url, HttpStatusCode status) => Routes[url] = () => new HttpResponseMessage(status);
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var uri = request.RequestUri!;
@@ -43,13 +61,15 @@ public class FakeExternalHandler : HttpMessageHandler
                     { Content = new StringContent("<html>maintenance</html>", Encoding.UTF8, "text/html") });
         }
 
+        if (Routes.TryGetValue(uri.AbsoluteUri, out var route))
+            return Task.FromResult(route());
         var query = QueryHelpers.ParseQuery(uri.Query);
         object body = uri.Host switch
         {
             "geocoding-api.open-meteo.com" => Places.TryGetValue(query["name"].ToString().ToLowerInvariant(), out var place)
-                ? new { results = new[] { new { name = place.Name, country = place.Country, latitude = place.Latitude, longitude = place.Longitude } } }
+                ? new { results = new[] { new { name = place.Name, country = place.Country, latitude = place.Latitude, longitude = place.Longitude, timezone = place.TimeZone } } }
                 : new { generationtime_ms = 0.1 },
-            "api.open-meteo.com" => WeatherByLatitude[double.Parse(query["latitude"]!, System.Globalization.CultureInfo.InvariantCulture)] is var w
+            "api.open-meteo.com" => WeatherByLatitude.TryGetValue(double.Parse(query["latitude"]!, System.Globalization.CultureInfo.InvariantCulture), out var w)
                 ? new
                 {
                     current = new

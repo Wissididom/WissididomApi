@@ -4,7 +4,7 @@ public static class UnitConverter
 {
     private enum Kind { Length, Mass, Volume, Speed, Temperature, Data }
 
-    /// <param name="Factor">Multiply by this to get the base unit of the kind (m, kg, l, m/s, B).</param>
+    /// <summary>Factor: multiply by this to get the base unit of the kind (m, kg, l, m/s, B).</summary>
     private sealed record Unit(string Symbol, Kind Kind, double Factor);
 
     private static readonly Dictionary<string, Unit> Units = new(StringComparer.OrdinalIgnoreCase);

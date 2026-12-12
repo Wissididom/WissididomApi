@@ -12,6 +12,14 @@ GET {{WissididomApi_HostAddress}}/api/twitch/uptime?channel=twitch
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/twitch/viewers?channel=twitch
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/twitch/lastseen?channel=twitch
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/twitch/accountage?user=twitch
 
 ###
@@ -52,6 +60,10 @@ GET {{WissididomApi_HostAddress}}/api/datetime/now?timeZone=Asia/Tokyo
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/datetime/now?location=Tokyo
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/datetime/until?date=2027-01-01&timeZone=Europe/Berlin
 
 ###
@@ -76,6 +88,10 @@ GET {{WissididomApi_HostAddress}}/api/random/number?min=1&max=100
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/random/love?a=Alice&b=Bob
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/math?expr=sqrt(2)*10
 
 ###
@@ -89,5 +105,33 @@ GET {{WissididomApi_HostAddress}}/api/weather?location=Berlin
 ###
 
 GET {{WissididomApi_HostAddress}}/api/currency/convert?amount=100&from=EUR&to=USD
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/speedrun/wr?game=celeste&category=any%25
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/define?word=serendipity
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/wikipedia?query=celeste video game
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/youtube/latest?channelId=UCX6OQ3DkcsbYNE6H8uQQuVA
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/joke?category=programming
+
+###
+
+GET {{WissididomApi_HostAddress}}/health
+
+###
+
+GET {{WissididomApi_HostAddress}}/openapi/v1.json
 
 ###

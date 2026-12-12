@@ -104,6 +104,23 @@ public class TwitchApi
         await Cached($"emotes:{broadcasterId}", TimeSpan.FromMinutes(10), () =>
             GetHelix<TwitchEmote[]>("chat/emotes", Param("broadcaster_id", broadcasterId))) ?? [];
 
+    /// <summary>Returns the most recent past broadcast (VOD), or null if there is none.</summary>
+    public Task<TwitchVideo?> GetLatestBroadcast(string userId) =>
+        Cached($"broadcast:{userId}", TimeSpan.FromMinutes(5), async () =>
+            (await GetHelix<TwitchVideo[]>("videos", Param("user_id", userId), Param("type", "archive"), Param("first", "1")))?.FirstOrDefault());
+
+    /// <summary>Parses Twitch's video duration format, e.g. "3h2m1s".</summary>
+    public static TimeSpan? ParseDuration(string? duration)
+    {
+        if (string.IsNullOrEmpty(duration))
+            return null;
+        var match = System.Text.RegularExpressions.Regex.Match(duration, @"^(?:(\d{1,6})h)?(?:(\d{1,6})m)?(?:(\d{1,6})s)?$");
+        if (!match.Success)
+            return null;
+        int Part(int group) => match.Groups[group].Success ? int.Parse(match.Groups[group].Value) : 0;
+        return new TimeSpan(Part(1), Part(2), Part(3));
+    }
+
     private async Task<T?> Cached<T>(string key, TimeSpan ttl, Func<Task<T?>> factory)
     {
         key = $"twitch:{key}";

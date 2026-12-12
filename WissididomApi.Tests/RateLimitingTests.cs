@@ -24,6 +24,20 @@ public class RateLimitingTests
     }
 
     [Fact]
+    public async Task HealthCheck_IsNotRateLimited()
+    {
+        await using var factory = new LimitedApiFactory(1);
+        var client = factory.CreateClient();
+
+        for (var i = 0; i < 5; i++)
+        {
+            var response = await client.GetAsync("/health");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
     public async Task ZeroDisablesTheLimit()
     {
         await using var factory = new LimitedApiFactory(0);
