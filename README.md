@@ -7,7 +7,7 @@ None of the endpoints need a login or API key from the caller.
 - [Twitch](#twitch): [uptime](#get-apitwitchuptime), [viewers](#get-apitwitchviewers), [last seen](#get-apitwitchlastseen), [top streams](#get-apitwitchtop), [account age](#get-apitwitchaccountage), [game](#get-apitwitchgame-and-get-apitwitchtitle), [title](#get-apitwitchgame-and-get-apitwitchtitle), [shoutout](#get-apitwitchshoutout), [schedule](#get-apitwitchschedule), [clip](#get-apitwitchclip), [emotes](#get-apitwitchemotes), [team](#get-apitwitchteam), [chat settings](#get-apichatsettings)
 - [Date and time](#date-and-time): [now](#get-apidatetimenow), [countdown](#get-apidatetimeuntil), [convert](#get-apidatetimeconvert), [weekday](#get-apidatetimeweekday)
 - [Fun and utilities](#fun-and-utilities): [dice](#get-apirandomdice), [coin](#get-apirandomcoin), [8-ball](#get-apirandom8ball), [pick](#get-apirandompick), [number](#get-apirandomnumber), [love](#get-apirandomlove), [math](#get-apimath), [units](#get-apiunitsconvert)
-- [External data](#external-data): [weather](#get-apiweather), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke), [holidays](#get-apiholidaysnext)
+- [External data](#external-data): [weather](#get-apiweather), [sunrise and sunset](#get-apisun), [currency](#get-apicurrencyconvert), [speedrun WR](#get-apispeedrunwr), [define](#get-apidefine), [Wikipedia](#get-apiwikipedia), [YouTube](#get-apiyoutubelatest), [joke](#get-apijoke), [holidays](#get-apiholidaysnext)
 - [Info](#get-apiinfo), [health and OpenAPI](#health-check-and-openapi)
 
 All parameters are query string parameters. Parameter names are case-insensitive. Twitch logins may start with `@`, so bots can pass `@user` as typed in chat.
@@ -355,6 +355,23 @@ Current weather from [Open-Meteo](https://open-meteo.com). Cached for 10 minutes
 ```
 GET /api/weather?location=Berlin
 → Berlin, Germany: 3.1 °C (feels like -0.9 °C), light rain, humidity 90%, wind 14.8 km/h
+```
+
+### `GET /api/sun`
+
+Today's sunrise, sunset and daylight duration for a place, in its local time, from [Open-Meteo](https://open-meteo.com). "Today" is the current date at that place.
+
+| Parameter  | Description                                                    | Default |
+|------------|----------------------------------------------------------------|---------|
+| `location` | City or place name (max. 100 characters)                       |         |
+| `format`   | .NET time format, e.g. `h:mm tt` for 12-hour times             | `HH:mm` |
+
+```
+GET /api/sun?location=Berlin
+→ Berlin, Germany: sunrise 08:07, sunset 15:51 (7 hours, 43 minutes of daylight)
+
+GET /api/sun?location=Longyearbyen
+→ Longyearbyen: polar night, the sun doesn't rise today.
 ```
 
 ### `GET /api/currency/convert`

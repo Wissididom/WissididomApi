@@ -44,6 +44,7 @@ namespace WissididomApi
             });
             builder.Services.AddSingleton<GeocodingService>();
             builder.Services.AddSingleton<WeatherService>();
+            builder.Services.AddSingleton<SunService>();
             builder.Services.AddSingleton<CurrencyService>();
             builder.Services.AddSingleton<SpeedrunService>();
             builder.Services.AddSingleton<DictionaryService>();

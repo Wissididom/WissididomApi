@@ -112,6 +112,10 @@ GET {{WissididomApi_HostAddress}}/api/weather?location=Berlin
 
 ###
 
+GET {{WissididomApi_HostAddress}}/api/sun?location=Berlin
+
+###
+
 GET {{WissididomApi_HostAddress}}/api/currency/convert?amount=100&from=EUR&to=USD
 
 ###
