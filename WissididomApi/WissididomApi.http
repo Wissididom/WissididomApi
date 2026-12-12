@@ -1,6 +1,21 @@
 @WissididomApi_HostAddress = http://localhost:5072
 
-GET {{WissididomApi_HostAddress}}/weatherforecast/
-Accept: application/json
+GET {{WissididomApi_HostAddress}}/api/info
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/convert?value=24.12.2026 18:30&from=dd.MM.yyyy HH:mm&to=iso&fromTimeZone=Europe/Berlin&toTimeZone=UTC
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/convert?value=1798136400&from=unix&to=dddd, dd. MMMM yyyy HH:mm&culture=de-DE&toTimeZone=Europe/Berlin
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/weekday
+
+###
+
+GET {{WissididomApi_HostAddress}}/api/datetime/weekday?date=2026-12-24&culture=de-DE
 
 ###
